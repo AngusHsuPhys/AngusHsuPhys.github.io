@@ -98,12 +98,22 @@
   .muted { color: var(--muted); }
 
   /* cards */
-  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card .fig img { max-height: 560px; object-fit: contain; }
   .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
   .card p { font-size: 15px; }
   .card .stat { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; margin: 0 6px 8px 0; }
+  .card .fig { margin: -4px -4px 14px; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--line); position: relative; }
+  .card .fig img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .card .fig img[hidden] { display: none; }
+  .card .fig figcaption { font-size: 11.5px; color: #6b7480; padding: 6px 10px; border-top: 1px solid #eee; background: #fff; }
+  .figtabs { width: fit-content; margin: 10px auto 2px; display: flex; gap: 4px; background: rgba(255,255,255,.9); border: 1px solid #e3e3e3; border-radius: 999px; padding: 3px; }
+  .figtabs button { border: 0; background: none; font: 600 12px Inter, sans-serif; color: #5b6573; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
+  .figtabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  #lightbox { position: fixed; inset: 0; background: rgba(10,14,18,.82); display: none; place-items: center; z-index: 50; padding: 16px; cursor: zoom-out; }
+  #lightbox.open { display: grid; }
+  #lightbox img { max-width: min(1200px, 100%); max-height: 92vh; border-radius: 10px; background: #fff; }
   .card .links a { font-size: 14px; font-weight: 500; margin-right: 14px; }
 
   /* publications */
@@ -175,6 +185,10 @@
     <h2>Research Highlights</h2>
     <div class="grid">
       <article class="card">
+        <figure class="fig">
+          <img src="assets/sparc_loop.gif" alt="Animation of the SPARC loop: sample a space group, generate a crystal with the diffusion model, predict its dielectric tensor with TSENN, compute a reward, and update the space-group distribution with RL." loading="lazy" width="1275" height="648">
+          <figcaption>SPARC's closed loop: diffusion → TSENN → reward → RL update</figcaption>
+        </figure>
         <div class="meta">2026 · arXiv · first author</div>
         <h3>SPARC: crystal generation with diffusion + RL</h3>
         <p>A space-group-conditioned diffusion model, fine-tuned with KL-regularized reward-weighted policy gradient, that designs crystals with target properties. Candidates are relaxed with MatterSim and scored by an equivariant GNN.</p>
@@ -182,6 +196,15 @@
         <div class="links"><a href="https://arxiv.org/abs/2609.13468" target="_blank" rel="noopener">Paper</a><a href="https://github.com/qmatyanlab/sparc" target="_blank" rel="noopener">Code</a></div>
       </article>
       <article class="card">
+        <figure class="fig">
+          <div class="figtabs" role="group" aria-label="Choose TSENN figure">
+            <button type="button" aria-pressed="true" data-show="tsenn-spectra">Spectra</button>
+            <button type="button" aria-pressed="false" data-show="tsenn-arch">Model</button>
+          </div>
+          <img id="tsenn-spectra" src="assets/tsenn_fig2.jpg" alt="Dielectric tensor spectra and their spherical-harmonic decomposition for a triclinic and a hexagonal crystal." loading="lazy" width="1200" height="942">
+          <img id="tsenn-arch" src="assets/tsenn_fig3.jpg" alt="TSENN architecture: crystal graph, radial basis and spherical harmonics, equivariant convolution, gate and dropout blocks, pooling, and l=0 and l=2 output channels." loading="lazy" width="1200" height="911" hidden>
+          <figcaption>Hsu et al., <em>Nat. Commun.</em> 17, 3330 (2026), CC BY 4.0</figcaption>
+        </figure>
         <div class="meta">2026 · Nature Communications · first author</div>
         <h3>TSENN: equivariant GNN for tensorial spectra</h3>
         <p>An open-source E(3)-equivariant GNN that predicts full dielectric tensor spectra from crystal structure while respecting crystal symmetry. It's trained on about 2,000 materials from an automated Atomate2 + MongoDB DFT pipeline.</p>
@@ -223,6 +246,8 @@
 
 </main>
 
+<div id="lightbox" aria-hidden="true"><img alt=""></div>
+
 <footer>
   <div class="wrap">© <span id="yr">2026</span> Ting-Wei (Angus) Hsu · Boston, MA</div>
 </footer>
@@ -237,6 +262,17 @@
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
   });
+  document.querySelectorAll('.figtabs button').forEach(b => b.addEventListener('click', () => {
+    const fig = b.closest('.fig');
+    fig.querySelectorAll('.figtabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    fig.querySelectorAll('img').forEach(i => i.hidden = i.id !== b.dataset.show);
+  }));
+  const lb = document.getElementById('lightbox'), lbImg = lb.querySelector('img');
+  document.querySelectorAll('.card .fig img').forEach(i => i.addEventListener('click', () => {
+    lbImg.src = i.src; lbImg.alt = i.alt; lb.classList.add('open');
+  }));
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 </script>
 </body>
 </html>
